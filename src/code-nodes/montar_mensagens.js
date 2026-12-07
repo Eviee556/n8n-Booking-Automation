@@ -14,36 +14,36 @@ const CONFIG = {
 // RASCUNHO: substituir pelos textos enviados pela cliente.
 const TEXTOS = {
   aluno_nova_reserva: {
-    assunto: 'Sua videoaula com {profissional} está confirmada',
-    corpo: 'Olá, {aluno}!\n\nSua videoaula com {profissional} está marcada para {data} às {hora} (horário de Brasília).\n\nLink da aula: {link}\n\nAté lá!\nMinha Empresa',
+    assunto: 'Tudo certo! Sua videoaula com {profissional} está confirmada',
+    corpo: 'Oi, {aluno}! Tudo bem?\n\nSua videoaula com {profissional} está confirmada para {data} às {hora} (horário de Brasília). Estamos te esperando!\n\nÉ só entrar por aqui na hora da aula: {link}\n\nQualquer dúvida, é só responder esta mensagem.\n\nUm abraço,\nMinha Empresa',
   },
   aluno_reagendamento: {
-    assunto: 'Sua videoaula foi reagendada',
-    corpo: 'Olá, {aluno}!\n\nSua videoaula com {profissional} mudou de horário. Nova data: {data} às {hora} (horário de Brasília).\n\nLink da aula: {link}\n\nMinha Empresa',
+    assunto: 'Sua videoaula mudou de horário',
+    corpo: 'Oi, {aluno}!\n\nSua videoaula com {profissional} foi remarcada e o novo horário é {data} às {hora} (horário de Brasília). O link continua o mesmo: {link}\n\nAté lá!\nMinha Empresa',
   },
   aluno_cancelamento: {
     assunto: 'Sua videoaula foi cancelada',
-    corpo: 'Olá, {aluno}.\n\nSua videoaula com {profissional} de {data} às {hora} foi cancelada.\n\nSe quiser, é só marcar outro horário pelo mesmo link de agendamento.\n\nMinha Empresa',
+    corpo: 'Oi, {aluno}.\n\nSua videoaula com {profissional} de {data} às {hora} foi cancelada.\n\nQuando quiser voltar, é só escolher um novo horário pelo mesmo link de agendamento. Vamos adorar te ver por aqui!\n\nUm abraço,\nMinha Empresa',
   },
   aluno_lembrete_24h: {
     assunto: 'Amanhã tem videoaula com {profissional}',
-    corpo: 'Olá, {aluno}!\n\nLembrete: sua videoaula com {profissional} é amanhã, {data} às {hora}.\n\nLink da aula: {link}\n\nMinha Empresa',
+    corpo: 'Oi, {aluno}!\n\nPassando para lembrar: sua videoaula com {profissional} é amanhã, {data} às {hora}.\n\nO link já está aqui para você: {link}\n\nAté amanhã!\nMinha Empresa',
   },
   aluno_lembrete_1h: {
     assunto: 'Sua videoaula começa em 1 hora',
-    corpo: 'Olá, {aluno}!\n\nSua videoaula com {profissional} começa às {hora}.\n\nLink da aula: {link}\n\nMinha Empresa',
+    corpo: 'Oi, {aluno}!\n\nFaltando pouco: sua videoaula com {profissional} começa às {hora}.\n\nÉ só entrar por aqui: {link}\n\nAté já!\nMinha Empresa',
   },
   profissional_nova_reserva: {
     assunto: 'Nova aula: {aluno} em {data} às {hora}',
-    corpo: 'Olá, {profissional}!\n\n{aluno} marcou uma videoaula com você em {data} às {hora}.\n\nLink da aula: {link}',
+    corpo: 'Oi, {profissional}!\n\n{aluno} acabou de marcar uma videoaula com você em {data} às {hora}.\n\nLink da aula: {link}\n\nBoa aula!',
   },
   profissional_reagendamento: {
     assunto: 'Aula reagendada: {aluno}, agora em {data} às {hora}',
-    corpo: 'Olá, {profissional}!\n\n{aluno} reagendou a aula de {data_anterior} às {hora_anterior} para {data} às {hora}.\n\nLink da aula: {link}',
+    corpo: 'Oi, {profissional}!\n\n{aluno} remarcou a aula de {data_anterior} às {hora_anterior} para {data} às {hora}. Já ajustamos a sua agenda.\n\nLink da aula: {link}',
   },
   profissional_cancelamento: {
     assunto: 'Aula cancelada: {aluno} em {data} às {hora}',
-    corpo: 'Olá, {profissional}.\n\n{aluno} cancelou a aula de {data} às {hora}. O horário já está livre na sua agenda.',
+    corpo: 'Oi, {profissional}.\n\n{aluno} cancelou a aula de {data} às {hora}. O horário já está livre na sua agenda.',
   },
   suporte_nova_reserva: {
     assunto: 'Nova reserva: {aluno} com {profissional}, {data} {hora}',

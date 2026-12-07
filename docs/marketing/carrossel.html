@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carrossel: automação de agendamento</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 0; padding: 24px; background: #f3f4f6; color: #111827; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  p.sub { margin: 0 0 20px; color: #4b5563; }
+  .grid { display: flex; flex-wrap: wrap; gap: 16px; }
+  .item { width: 270px; }
+  .item canvas { width: 270px; height: 337px; border-radius: 8px; box-shadow: 0 2px 8px #0003; display: block; }
+  button { margin-top: 8px; padding: 8px 12px; border: 0; border-radius: 6px; background: #0f766e; color: #fff; font-size: 14px; cursor: pointer; }
+  button:hover { background: #115e59; }
+  textarea { width: 100%; max-width: 640px; height: 190px; margin-top: 24px; padding: 12px; font: inherit; border: 1px solid #d1d5db; border-radius: 8px; box-sizing: border-box; }
+</style>
+</head>
+<body>
+<h1>O seu carrossel está pronto</h1>
+<p class="sub">7 slides, 1080 x 1350. Baixe cada um em PNG, copie a legenda e poste você mesma.</p>
+<div class="grid" id="grid"></div>
+<h1 style="margin-top:28px">Legenda</h1>
+<textarea id="legenda" readonly>Quantas vezes você já copiou um horário de uma agenda para outra?
+
+Montei um fluxo para uma consultoria online com quatro professores. O aluno marca, e a agenda, o aviso, o lembrete e o cancelamento acontecem sozinhos, por e-mail e pelo WhatsApp oficial.
+
+Quer algo assim para o seu negócio? Fale comigo.
+
+#automacao #n8n #whatsappbusiness #agendamento #calcom</textarea>
+<br><button onclick="navigator.clipboard.writeText(document.getElementById('legenda').value)">Copiar legenda</button>
+
+<script>
+const W = 1080, H = 1350, PAD = 96;
+const slides = [
+  { t: 'Marcou a aula, e ninguém precisa copiar mais nada na mão.', capa: true },
+  { t: 'O jeito antigo', x: 'Alguém copia o horário para a agenda da empresa, avisa o professor, lembra o aluno e refaz tudo quando a aula muda.' },
+  { t: 'O fluxo novo', x: 'O aluno marca no Cal.com e o n8n cuida do resto.' },
+  { t: 'Todo mundo avisado', x: 'A aula entra na agenda da empresa com o link do Meet. Aluno, professor e suporte recebem o aviso por e-mail e por WhatsApp.' },
+  { t: 'Lembrete uma vez só', x: '24 horas e 1 hora antes da aula. Remarcou ou cancelou? O lembrete antigo para de sair.' },
+  { t: 'E se der erro?', x: 'O suporte recebe um e-mail com quem foi, qual mensagem e o motivo.' },
+  { t: 'Quer algo assim para o seu negócio?', x: 'Fale comigo.', fim: true },
+];
+
+function wrap(ctx, text, maxW) {
+  const lines = []; let line = '';
+  for (const w of text.split(' ')) {
+    const test = line ? line + ' ' + w : w;
+    if (ctx.measureText(test).width > maxW && line) { lines.push(line); line = w; } else line = test;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+function draw(c, s, i) {
+  const ctx = c.getContext('2d');
+  const dark = s.capa || s.fim;
+  ctx.fillStyle = dark ? '#0f172a' : '#f8fafc'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#14b8a6'; ctx.fillRect(PAD, 120, 96, 10);
+  const main = dark ? '#f8fafc' : '#0f172a', soft = dark ? '#cbd5e1' : '#334155';
+  const fam = 'system-ui, "Segoe UI", Arial, sans-serif';
+  const tSize = s.capa ? 92 : 72;
+  ctx.font = `700 ${tSize}px ${fam}`; ctx.fillStyle = main; ctx.textBaseline = 'top';
+  let y = s.capa ? 420 : 220;
+  for (const l of wrap(ctx, s.t, W - 2 * PAD)) { ctx.fillText(l, PAD, y); y += tSize * 1.2; }
+  if (s.x) {
+    y += 48; ctx.font = `400 48px ${fam}`; ctx.fillStyle = soft;
+    for (const l of wrap(ctx, s.x, W - 2 * PAD)) { ctx.fillText(l, PAD, y); y += 48 * 1.45; }
+  }
+  ctx.font = `400 32px ${fam}`; ctx.fillStyle = dark ? '#94a3b8' : '#64748b';
+  ctx.fillText('Charlize Pauli', PAD, H - 120);
+  ctx.textAlign = 'right'; ctx.fillText(`${i + 1}/${slides.length}`, W - PAD, H - 120); ctx.textAlign = 'left';
+}
+
+const grid = document.getElementById('grid');
+slides.forEach((s, i) => {
+  const d = document.createElement('div'); d.className = 'item';
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const b = document.createElement('button'); b.textContent = 'Baixar PNG';
+  b.onclick = () => c.toBlob(bl => { const a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = `carrossel-${i + 1}.png`; a.click(); });
+  d.append(c, b); grid.append(d); draw(c, s, i);
+});
+</script>
+</body>
+</html>

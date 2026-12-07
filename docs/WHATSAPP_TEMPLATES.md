@@ -1,3 +1,5 @@
+**English** | [Português (Brasil)](WHATSAPP_TEMPLATES.pt-BR.md)
+
 # WhatsApp message templates
 
 These are the eleven templates the workflows call. Create them in **WhatsApp Manager → Message templates → Create template** with:

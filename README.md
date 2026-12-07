@@ -1,21 +1,47 @@
-# Booking Automation with n8n, Cal.com and WhatsApp
+# Fewer no-shows, zero chasing: booking automation with n8n, Cal.com and WhatsApp
 
-An automated scheduling system for businesses that run live online sessions. Clients book through Cal.com, and n8n takes care of everything that follows: the company calendar, a booking log, confirmations, reminders, reschedules, cancellations and failure alerts, by email and by WhatsApp through Meta's official Cloud API.
+![License: MIT](https://img.shields.io/badge/license-MIT-14b8a6) ![n8n](https://img.shields.io/badge/n8n-workflows-ea4b71) ![WhatsApp Cloud API](https://img.shields.io/badge/WhatsApp-Cloud%20API-25d366) ![Cal.com](https://img.shields.io/badge/Cal.com-webhooks-111827)
+
+**English** | [Português (Brasil)](README.pt-BR.md)
+
+> Prefere ler em português? Esta página tem uma versão completa em [Português (Brasil)](README.pt-BR.md).
+
+> A student books a live class. Everyone who needs to know is told, on the right channel, at the right time, with nobody having to remember to send anything.
+
+## The problem
+
+Picture an online fitness and nutrition consultancy with four coaches teaching live video classes. Every day the team:
+
+- chases students to confirm they are still coming
+- copies bookings into a calendar by hand and pastes in a Meet link
+- tells each coach who booked, who moved and who cancelled
+- loses slots to no-shows because the reminder never went out, or went out twice
+
+That is slow and easy to get wrong, and the students and coaches pay for it.
+
+## The result
+
+Students book with the coach they like, and the rest happens on its own:
+
+- they get a friendly confirmation and a reminder 24 hours and 1 hour before class, by email **and** WhatsApp
+- coaches and support are told about every booking, change and cancellation
+- the company calendar and booking log always match reality, even after a reschedule
+- if a message can't be delivered, support gets a plain-language note saying who, which message and why, instead of finding out when a student doesn't show up
 
 ![Architecture](docs/images/architecture.png)
 
 ## Why I built it
 
-I put this together while preparing a proposal for an online fitness and nutrition consultancy. They have four coaches who teach live video classes, and each student books with the coach of their choice. The brief asked for:
+I put this together while preparing a proposal for that consultancy. Instead of only describing how I would do it, I built and tested the whole flow end to end. The client's name has been replaced with a neutral brand in this repository.
+
+The brief asked for:
 
 - one booking page per coach, synced with that coach's personal Google Calendar
 - every class copied to the company calendar, with a Google Meet link
-- confirmations and reminders by email **and** WhatsApp, using Meta's official API
+- confirmations and reminders by email and WhatsApp, using Meta's official API
 - notices for the student, the coach and the support team
 - reminders that move or disappear when a class is rescheduled or cancelled
 - failures (invalid number, unapproved template) reported to support
-
-Instead of only describing how I would do it, I built and tested the whole flow end to end. The client's name has been replaced with a neutral brand in this repository.
 
 ## What it does
 
@@ -36,9 +62,9 @@ Every notice goes out by email and WhatsApp. The WhatsApp side uses pre-approved
 
 ![Notifications](docs/images/notifications.png)
 
-## The workflows
+## Under the hood
 
-The system is split into five n8n workflows, each with one job. Node names are in Portuguese, since the client is Brazilian.
+A quick tour for the technical reader. The system is split into five n8n workflows, each with one job. Node names are in Portuguese, since the client is Brazilian.
 
 ### 01 · Cal.com events
 
@@ -84,6 +110,7 @@ Set as the error workflow for all the others. If anything stops with an error, s
 
 ```
 .
+├── README.md / README.pt-BR.md   this page in English and Portuguese
 ├── workflows/              n8n workflows, ready to import
 ├── src/code-nodes/         JavaScript of every Code node, as readable files
 ├── scripts/
@@ -95,6 +122,7 @@ Set as the error workflow for all the others. If anything stops with an error, s
     ├── SETUP.md            step-by-step setup
     ├── SETUP.pt-BR.md      the same guide in Portuguese
     ├── WHATSAPP_TEMPLATES.md
+    ├── WHATSAPP_TEMPLATES.pt-BR.md
     └── images/
 ```
 
@@ -164,7 +192,7 @@ Prices change, so check the providers before quoting.
 
 **Charlize Pauli**
 
-If you'd like something similar for your business, feel free to reach out.
+If your business loses time or bookings to manual scheduling and follow-ups, I would be glad to talk about building something like this for you.
 
 ## License
 
