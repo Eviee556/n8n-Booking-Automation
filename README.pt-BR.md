@@ -13,7 +13,7 @@
 Imagine uma consultoria online de fitness e nutrição com quatro coaches dando aulas ao vivo por vídeo. Todos os dias, a equipe:
 
 - cobra os alunos para confirmar que ainda vão participar
-- copia os agendamentos para uma agenda na mão e cola o link do Meet
+- copia os agendamentos para uma agenda manualmente e cola o link do Meet
 - avisa cada coach sobre quem agendou, quem remarcou e quem cancelou
 - perde horários com faltas porque o lembrete não saiu, ou saiu duas vezes
 
@@ -23,7 +23,7 @@ Isso é lento e fácil de errar, e quem paga a conta são os alunos e os coaches
 
 Os alunos agendam com o coach de que gostam, e o resto acontece sozinho:
 
-- eles recebem uma confirmação simpática e um lembrete 24 horas e 1 hora antes da aula, por e-mail **e** WhatsApp
+- eles recebem uma confirmação amigável e um lembrete 24 horas e 1 hora antes da aula, por e-mail **e** WhatsApp
 - coaches e suporte são avisados de cada agendamento, mudança e cancelamento
 - a agenda da empresa e o registro de agendamentos sempre refletem a realidade, mesmo depois de uma remarcação
 - se uma mensagem não puder ser entregue, o suporte recebe um aviso em linguagem simples dizendo quem, qual mensagem e por quê, em vez de descobrir quando o aluno não aparece
@@ -193,7 +193,7 @@ Os preços mudam, então confira com os fornecedores antes de orçar.
 
 **Charlize Pauli**
 
-Se o seu negócio perde tempo ou agendamentos com marcações e acompanhamentos manuais, vou ficar feliz em conversar sobre como construir algo assim para você.
+Se o seu negócio perde tempo ou agendamentos com agendamentos e retornos feitos à mão, vou ficar feliz em conversar sobre como construir algo assim para você.
 
 ## Licença
 

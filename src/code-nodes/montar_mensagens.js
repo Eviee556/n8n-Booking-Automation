@@ -39,7 +39,7 @@ const TEXTOS = {
   },
   profissional_reagendamento: {
     assunto: 'Aula reagendada: {aluno}, agora em {data} às {hora}',
-    corpo: 'Oi, {profissional}!\n\n{aluno} remarcou a aula de {data_anterior} às {hora_anterior} para {data} às {hora}. Já ajustamos a sua agenda.\n\nLink da aula: {link}',
+    corpo: 'Oi, {profissional}!\n\n{aluno} remarcou a aula de {data_anterior} às {hora_anterior} para {data} às {hora}.\n\nLink da aula: {link}',
   },
   profissional_cancelamento: {
     assunto: 'Aula cancelada: {aluno} em {data} às {hora}',

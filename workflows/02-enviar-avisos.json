@@ -5,7 +5,7 @@
       "parameters": {
         "inputSource": "passthrough"
       },
-      "id": "59ce0de7-bf68-4a4e-9548-e3886e66e1fb",
+      "id": "7d69bfa9-76ab-436c-b74b-3f5528780567",
       "name": "Recebe dados",
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
@@ -28,7 +28,7 @@
         },
         "options": {}
       },
-      "id": "0588c59d-8583-4d00-82f1-d9685fed3ac9",
+      "id": "f7799363-8784-43c0-9688-9f2cbf438eb9",
       "name": "Ler profissionais",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
@@ -47,9 +47,9 @@
     },
     {
       "parameters": {
-        "jsCode": "// ============================================================\n// CONFIGURAÇÃO E TEXTOS. É aqui que se mexe no dia a dia.\n// ============================================================\nconst CONFIG = {\n  suporte_nome: 'Suporte',\n  suporte_email: 'COLE_AQUI_EMAIL_DO_SUPORTE',\n  suporte_whatsapp: 'COLE_AQUI_WHATSAPP_DO_SUPORTE', // só números, com 55 e DDD\n  idioma_modelos: 'pt_BR',\n  prefixo_modelos: 'agenda_', // nome do modelo na Meta = prefixo + publico + _ + tipo\n};\n\n// Textos de e-mail. Variáveis: {aluno} {profissional} {data} {hora} {link}\n// {telefone} {data_anterior} {hora_anterior}\n// RASCUNHO: substituir pelos textos enviados pela cliente.\nconst TEXTOS = {\n  aluno_nova_reserva: {\n    assunto: 'Tudo certo! Sua videoaula com {profissional} está confirmada',\n    corpo: 'Oi, {aluno}! Tudo bem?\\n\\nSua videoaula com {profissional} está confirmada para {data} às {hora} (horário de Brasília). Estamos te esperando!\\n\\nÉ só entrar por aqui na hora da aula: {link}\\n\\nQualquer dúvida, é só responder esta mensagem.\\n\\nUm abraço,\\nMinha Empresa',\n  },\n  aluno_reagendamento: {\n    assunto: 'Sua videoaula mudou de horário',\n    corpo: 'Oi, {aluno}!\\n\\nSua videoaula com {profissional} foi remarcada e o novo horário é {data} às {hora} (horário de Brasília). O link continua o mesmo: {link}\\n\\nAté lá!\\nMinha Empresa',\n  },\n  aluno_cancelamento: {\n    assunto: 'Sua videoaula foi cancelada',\n    corpo: 'Oi, {aluno}.\\n\\nSua videoaula com {profissional} de {data} às {hora} foi cancelada.\\n\\nQuando quiser voltar, é só escolher um novo horário pelo mesmo link de agendamento. Vamos adorar te ver por aqui!\\n\\nUm abraço,\\nMinha Empresa',\n  },\n  aluno_lembrete_24h: {\n    assunto: 'Amanhã tem videoaula com {profissional}',\n    corpo: 'Oi, {aluno}!\\n\\nPassando para lembrar: sua videoaula com {profissional} é amanhã, {data} às {hora}.\\n\\nO link já está aqui para você: {link}\\n\\nAté amanhã!\\nMinha Empresa',\n  },\n  aluno_lembrete_1h: {\n    assunto: 'Sua videoaula começa em 1 hora',\n    corpo: 'Oi, {aluno}!\\n\\nFaltando pouco: sua videoaula com {profissional} começa às {hora}.\\n\\nÉ só entrar por aqui: {link}\\n\\nAté já!\\nMinha Empresa',\n  },\n  profissional_nova_reserva: {\n    assunto: 'Nova aula: {aluno} em {data} às {hora}',\n    corpo: 'Oi, {profissional}!\\n\\n{aluno} acabou de marcar uma videoaula com você em {data} às {hora}.\\n\\nLink da aula: {link}\\n\\nBoa aula!',\n  },\n  profissional_reagendamento: {\n    assunto: 'Aula reagendada: {aluno}, agora em {data} às {hora}',\n    corpo: 'Oi, {profissional}!\\n\\n{aluno} remarcou a aula de {data_anterior} às {hora_anterior} para {data} às {hora}. Já ajustamos a sua agenda.\\n\\nLink da aula: {link}',\n  },\n  profissional_cancelamento: {\n    assunto: 'Aula cancelada: {aluno} em {data} às {hora}',\n    corpo: 'Oi, {profissional}.\\n\\n{aluno} cancelou a aula de {data} às {hora}. O horário já está livre na sua agenda.',\n  },\n  suporte_nova_reserva: {\n    assunto: 'Nova reserva: {aluno} com {profissional}, {data} {hora}',\n    corpo: 'Nova reserva\\n\\nAluno: {aluno}\\nTelefone: {telefone}\\nProfissional: {profissional}\\nData: {data}\\nHora: {hora}\\nLink: {link}',\n  },\n  suporte_reagendamento: {\n    assunto: 'Reagendamento: {aluno} com {profissional}, agora {data} {hora}',\n    corpo: 'Reagendamento\\n\\nAluno: {aluno}\\nTelefone: {telefone}\\nProfissional: {profissional}\\nAntes: {data_anterior} {hora_anterior}\\nAgora: {data} {hora}\\nLink: {link}',\n  },\n  suporte_cancelamento: {\n    assunto: 'Cancelamento: {aluno} com {profissional}, {data} {hora}',\n    corpo: 'Cancelamento\\n\\nAluno: {aluno}\\nTelefone: {telefone}\\nProfissional: {profissional}\\nData: {data}\\nHora: {hora}',\n  },\n};\n\n// Ordem das variáveis em cada modelo de WhatsApp ({{1}}, {{2}}, ...).\n// Tem que bater com a ordem usada ao cadastrar o modelo na Meta.\n// Vale a lista do modelo (ex.: aluno_cancelamento); se não houver, a do público.\nconst VARIAVEIS_WHATS = {\n  aluno: ['aluno', 'profissional', 'data', 'hora', 'link'],\n  profissional: ['profissional', 'aluno', 'data', 'hora', 'link'],\n  suporte: ['aluno', 'profissional', 'data', 'hora', 'telefone'],\n  aluno_cancelamento: ['aluno', 'profissional', 'data', 'hora'],\n  profissional_cancelamento: ['profissional', 'aluno', 'data', 'hora'],\n};\n\n// Quem recebe o quê.\nconst PUBLICOS_POR_TIPO = {\n  nova_reserva: ['aluno', 'profissional', 'suporte'],\n  reagendamento: ['aluno', 'profissional', 'suporte'],\n  cancelamento: ['aluno', 'profissional', 'suporte'],\n  lembrete_24h: ['aluno'],\n  lembrete_1h: ['aluno'],\n};\n// ============================================================\n\nfunction preencher(texto, v) {\n  return texto.replace(/\\{(\\w+)\\}/g, (m, k) => (v[k] !== undefined && v[k] !== '' ? String(v[k]) : '-'));\n}\n\n// A Meta recusa variável com quebra de linha, tab ou mais de 4 espaços seguidos.\nfunction limparParaWhats(t) {\n  return String(t === undefined || t === '' ? '-' : t).replace(/[\\n\\r\\t]+/g, ' ').replace(/ {4,}/g, '   ').trim();\n}\n\nconst profissionais = {};\nfor (const it of $('Ler profissionais').all()) {\n  const p = it.json;\n  if (p.email) profissionais[String(p.email).trim().toLowerCase()] = p;\n}\n\nconst saida = [];\nfor (const it of $('Recebe dados').all()) {\n  const a = it.json;\n  const prof = profissionais[String(a.prof_email || '').trim().toLowerCase()] || {};\n  const v = {\n    aluno: a.aluno_nome,\n    profissional: prof.nome || a.prof_nome,\n    data: a.data,\n    hora: a.hora,\n    link: a.link_meet,\n    telefone: a.aluno_telefone ? '+' + a.aluno_telefone : '',\n    data_anterior: a.data_anterior,\n    hora_anterior: a.hora_anterior,\n  };\n  const destinos = {\n    aluno: { email: a.aluno_email, whatsapp: a.aluno_telefone },\n    profissional: { email: prof.email || a.prof_email, whatsapp: String(prof.whatsapp || '').replace(/\\D/g, '') },\n    suporte: { email: CONFIG.suporte_email, whatsapp: CONFIG.suporte_whatsapp },\n  };\n\n  for (const publico of PUBLICOS_POR_TIPO[a.tipo] || []) {\n    const chave = publico + '_' + a.tipo;\n    const texto = TEXTOS[chave];\n    const base = { uid: a.uid, tipo: a.tipo, publico, aluno: v.aluno, profissional: v.profissional, data: v.data, hora: v.hora, suporte_email: CONFIG.suporte_email };\n\n    if (!texto) {\n      saida.push({ json: { ...base, canal: 'alerta', destino: CONFIG.suporte_email, assunto: 'Falta texto de e-mail: ' + chave, corpo: 'Não existe texto cadastrado para ' + chave + ' no nó \"Montar mensagens\".' } });\n    } else if (!destinos[publico].email) {\n      saida.push({ json: { ...base, canal: 'alerta', destino: CONFIG.suporte_email, assunto: 'Sem e-mail para ' + publico + ': ' + v.aluno, corpo: 'Não foi possível enviar o e-mail \"' + chave + '\" porque não há e-mail cadastrado para ' + publico + '.\\nAula: ' + v.data + ' ' + v.hora + ' com ' + v.profissional + '.' } });\n    } else {\n      saida.push({ json: { ...base, canal: 'email', destino: destinos[publico].email, assunto: preencher(texto.assunto, v), corpo: preencher(texto.corpo, v) } });\n    }\n\n    const numero = destinos[publico].whatsapp;\n    if (!numero || numero.length < 10 || numero.length > 15) {\n      saida.push({ json: { ...base, canal: 'alerta', destino: CONFIG.suporte_email, assunto: 'WhatsApp inválido para ' + publico + ': ' + v.aluno, corpo: 'O WhatsApp de ' + publico + ' não foi enviado porque o número \"' + (numero || 'vazio') + '\" está faltando ou é inválido.\\nAula: ' + v.data + ' ' + v.hora + ' com ' + v.profissional + '.\\nTelefone do aluno: ' + (v.telefone || '-') } });\n      continue;\n    }\n    const modelo = CONFIG.prefixo_modelos + chave;\n    saida.push({\n      json: {\n        ...base,\n        canal: 'whatsapp',\n        destino: numero,\n        modelo,\n        payload: {\n          messaging_product: 'whatsapp',\n          to: numero,\n          type: 'template',\n          template: {\n            name: modelo,\n            language: { code: CONFIG.idioma_modelos },\n            components: [{ type: 'body', parameters: (VARIAVEIS_WHATS[chave] || VARIAVEIS_WHATS[publico]).map(k => ({ type: 'text', text: limparParaWhats(v[k]) })) }],\n          },\n        },\n      },\n    });\n  }\n}\nreturn saida;\n"
+        "jsCode": "// ============================================================\n// CONFIGURAÇÃO E TEXTOS. É aqui que se mexe no dia a dia.\n// ============================================================\nconst CONFIG = {\n  suporte_nome: 'Suporte',\n  suporte_email: 'COLE_AQUI_EMAIL_DO_SUPORTE',\n  suporte_whatsapp: 'COLE_AQUI_WHATSAPP_DO_SUPORTE', // só números, com 55 e DDD\n  idioma_modelos: 'pt_BR',\n  prefixo_modelos: 'agenda_', // nome do modelo na Meta = prefixo + publico + _ + tipo\n};\n\n// Textos de e-mail. Variáveis: {aluno} {profissional} {data} {hora} {link}\n// {telefone} {data_anterior} {hora_anterior}\n// RASCUNHO: substituir pelos textos enviados pela cliente.\nconst TEXTOS = {\n  aluno_nova_reserva: {\n    assunto: 'Tudo certo! Sua videoaula com {profissional} está confirmada',\n    corpo: 'Oi, {aluno}! Tudo bem?\\n\\nSua videoaula com {profissional} está confirmada para {data} às {hora} (horário de Brasília). Estamos te esperando!\\n\\nÉ só entrar por aqui na hora da aula: {link}\\n\\nQualquer dúvida, é só responder esta mensagem.\\n\\nUm abraço,\\nMinha Empresa',\n  },\n  aluno_reagendamento: {\n    assunto: 'Sua videoaula mudou de horário',\n    corpo: 'Oi, {aluno}!\\n\\nSua videoaula com {profissional} foi remarcada e o novo horário é {data} às {hora} (horário de Brasília). O link continua o mesmo: {link}\\n\\nAté lá!\\nMinha Empresa',\n  },\n  aluno_cancelamento: {\n    assunto: 'Sua videoaula foi cancelada',\n    corpo: 'Oi, {aluno}.\\n\\nSua videoaula com {profissional} de {data} às {hora} foi cancelada.\\n\\nQuando quiser voltar, é só escolher um novo horário pelo mesmo link de agendamento. Vamos adorar te ver por aqui!\\n\\nUm abraço,\\nMinha Empresa',\n  },\n  aluno_lembrete_24h: {\n    assunto: 'Amanhã tem videoaula com {profissional}',\n    corpo: 'Oi, {aluno}!\\n\\nPassando para lembrar: sua videoaula com {profissional} é amanhã, {data} às {hora}.\\n\\nO link já está aqui para você: {link}\\n\\nAté amanhã!\\nMinha Empresa',\n  },\n  aluno_lembrete_1h: {\n    assunto: 'Sua videoaula começa em 1 hora',\n    corpo: 'Oi, {aluno}!\\n\\nFaltando pouco: sua videoaula com {profissional} começa às {hora}.\\n\\nÉ só entrar por aqui: {link}\\n\\nAté já!\\nMinha Empresa',\n  },\n  profissional_nova_reserva: {\n    assunto: 'Nova aula: {aluno} em {data} às {hora}',\n    corpo: 'Oi, {profissional}!\\n\\n{aluno} acabou de marcar uma videoaula com você em {data} às {hora}.\\n\\nLink da aula: {link}\\n\\nBoa aula!',\n  },\n  profissional_reagendamento: {\n    assunto: 'Aula reagendada: {aluno}, agora em {data} às {hora}',\n    corpo: 'Oi, {profissional}!\\n\\n{aluno} remarcou a aula de {data_anterior} às {hora_anterior} para {data} às {hora}.\\n\\nLink da aula: {link}',\n  },\n  profissional_cancelamento: {\n    assunto: 'Aula cancelada: {aluno} em {data} às {hora}',\n    corpo: 'Oi, {profissional}.\\n\\n{aluno} cancelou a aula de {data} às {hora}. O horário já está livre na sua agenda.',\n  },\n  suporte_nova_reserva: {\n    assunto: 'Nova reserva: {aluno} com {profissional}, {data} {hora}',\n    corpo: 'Nova reserva\\n\\nAluno: {aluno}\\nTelefone: {telefone}\\nProfissional: {profissional}\\nData: {data}\\nHora: {hora}\\nLink: {link}',\n  },\n  suporte_reagendamento: {\n    assunto: 'Reagendamento: {aluno} com {profissional}, agora {data} {hora}',\n    corpo: 'Reagendamento\\n\\nAluno: {aluno}\\nTelefone: {telefone}\\nProfissional: {profissional}\\nAntes: {data_anterior} {hora_anterior}\\nAgora: {data} {hora}\\nLink: {link}',\n  },\n  suporte_cancelamento: {\n    assunto: 'Cancelamento: {aluno} com {profissional}, {data} {hora}',\n    corpo: 'Cancelamento\\n\\nAluno: {aluno}\\nTelefone: {telefone}\\nProfissional: {profissional}\\nData: {data}\\nHora: {hora}',\n  },\n};\n\n// Ordem das variáveis em cada modelo de WhatsApp ({{1}}, {{2}}, ...).\n// Tem que bater com a ordem usada ao cadastrar o modelo na Meta.\n// Vale a lista do modelo (ex.: aluno_cancelamento); se não houver, a do público.\nconst VARIAVEIS_WHATS = {\n  aluno: ['aluno', 'profissional', 'data', 'hora', 'link'],\n  profissional: ['profissional', 'aluno', 'data', 'hora', 'link'],\n  suporte: ['aluno', 'profissional', 'data', 'hora', 'telefone'],\n  aluno_cancelamento: ['aluno', 'profissional', 'data', 'hora'],\n  profissional_cancelamento: ['profissional', 'aluno', 'data', 'hora'],\n};\n\n// Quem recebe o quê.\nconst PUBLICOS_POR_TIPO = {\n  nova_reserva: ['aluno', 'profissional', 'suporte'],\n  reagendamento: ['aluno', 'profissional', 'suporte'],\n  cancelamento: ['aluno', 'profissional', 'suporte'],\n  lembrete_24h: ['aluno'],\n  lembrete_1h: ['aluno'],\n};\n// ============================================================\n\nfunction preencher(texto, v) {\n  return texto.replace(/\\{(\\w+)\\}/g, (m, k) => (v[k] !== undefined && v[k] !== '' ? String(v[k]) : '-'));\n}\n\n// A Meta recusa variável com quebra de linha, tab ou mais de 4 espaços seguidos.\nfunction limparParaWhats(t) {\n  return String(t === undefined || t === '' ? '-' : t).replace(/[\\n\\r\\t]+/g, ' ').replace(/ {4,}/g, '   ').trim();\n}\n\nconst profissionais = {};\nfor (const it of $('Ler profissionais').all()) {\n  const p = it.json;\n  if (p.email) profissionais[String(p.email).trim().toLowerCase()] = p;\n}\n\nconst saida = [];\nfor (const it of $('Recebe dados').all()) {\n  const a = it.json;\n  const prof = profissionais[String(a.prof_email || '').trim().toLowerCase()] || {};\n  const v = {\n    aluno: a.aluno_nome,\n    profissional: prof.nome || a.prof_nome,\n    data: a.data,\n    hora: a.hora,\n    link: a.link_meet,\n    telefone: a.aluno_telefone ? '+' + a.aluno_telefone : '',\n    data_anterior: a.data_anterior,\n    hora_anterior: a.hora_anterior,\n  };\n  const destinos = {\n    aluno: { email: a.aluno_email, whatsapp: a.aluno_telefone },\n    profissional: { email: prof.email || a.prof_email, whatsapp: String(prof.whatsapp || '').replace(/\\D/g, '') },\n    suporte: { email: CONFIG.suporte_email, whatsapp: CONFIG.suporte_whatsapp },\n  };\n\n  for (const publico of PUBLICOS_POR_TIPO[a.tipo] || []) {\n    const chave = publico + '_' + a.tipo;\n    const texto = TEXTOS[chave];\n    const base = { uid: a.uid, tipo: a.tipo, publico, aluno: v.aluno, profissional: v.profissional, data: v.data, hora: v.hora, suporte_email: CONFIG.suporte_email };\n\n    if (!texto) {\n      saida.push({ json: { ...base, canal: 'alerta', destino: CONFIG.suporte_email, assunto: 'Falta texto de e-mail: ' + chave, corpo: 'Não existe texto cadastrado para ' + chave + ' no nó \"Montar mensagens\".' } });\n    } else if (!destinos[publico].email) {\n      saida.push({ json: { ...base, canal: 'alerta', destino: CONFIG.suporte_email, assunto: 'Sem e-mail para ' + publico + ': ' + v.aluno, corpo: 'Não foi possível enviar o e-mail \"' + chave + '\" porque não há e-mail cadastrado para ' + publico + '.\\nAula: ' + v.data + ' ' + v.hora + ' com ' + v.profissional + '.' } });\n    } else {\n      saida.push({ json: { ...base, canal: 'email', destino: destinos[publico].email, assunto: preencher(texto.assunto, v), corpo: preencher(texto.corpo, v) } });\n    }\n\n    const numero = destinos[publico].whatsapp;\n    if (!numero || numero.length < 10 || numero.length > 15) {\n      saida.push({ json: { ...base, canal: 'alerta', destino: CONFIG.suporte_email, assunto: 'WhatsApp inválido para ' + publico + ': ' + v.aluno, corpo: 'O WhatsApp de ' + publico + ' não foi enviado porque o número \"' + (numero || 'vazio') + '\" está faltando ou é inválido.\\nAula: ' + v.data + ' ' + v.hora + ' com ' + v.profissional + '.\\nTelefone do aluno: ' + (v.telefone || '-') } });\n      continue;\n    }\n    const modelo = CONFIG.prefixo_modelos + chave;\n    saida.push({\n      json: {\n        ...base,\n        canal: 'whatsapp',\n        destino: numero,\n        modelo,\n        payload: {\n          messaging_product: 'whatsapp',\n          to: numero,\n          type: 'template',\n          template: {\n            name: modelo,\n            language: { code: CONFIG.idioma_modelos },\n            components: [{ type: 'body', parameters: (VARIAVEIS_WHATS[chave] || VARIAVEIS_WHATS[publico]).map(k => ({ type: 'text', text: limparParaWhats(v[k]) })) }],\n          },\n        },\n      },\n    });\n  }\n}\nreturn saida;\n"
       },
-      "id": "b8ed4834-7b7d-463f-b0c0-1b4af2857fa7",
+      "id": "e5dec53d-ebd5-4943-a5a3-a51c33378cfa",
       "name": "Montar mensagens",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -72,7 +72,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "f04d62b5-b30f-4609-be8b-83a13f536851",
+                    "id": "88a127e9-bebb-4fa2-9abf-8111b7d94327",
                     "leftValue": "={{ $json.canal }}",
                     "rightValue": "email",
                     "operator": {
@@ -96,7 +96,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "5d66f80b-608e-463e-be19-9d13c258b742",
+                    "id": "d62a6cdf-2709-41ed-a68b-7099b550fb45",
                     "leftValue": "={{ $json.canal }}",
                     "rightValue": "whatsapp",
                     "operator": {
@@ -120,7 +120,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "d3f00642-90c5-4229-9a76-419a41332f1d",
+                    "id": "c8169faf-48c4-49b4-9180-f540cdf17457",
                     "leftValue": "={{ $json.canal }}",
                     "rightValue": "alerta",
                     "operator": {
@@ -138,7 +138,7 @@
         },
         "options": {}
       },
-      "id": "fb0db2e6-d38d-4cfd-8495-9706ae737456",
+      "id": "92d2a67d-795b-455d-950e-65d030c9a1fd",
       "name": "Canal",
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
@@ -158,7 +158,7 @@
           "senderName": "Minha Empresa"
         }
       },
-      "id": "9e0279c0-dec4-4db5-8cd7-33e1abe20129",
+      "id": "5b5e2dc2-c85b-4c59-8775-bbaae993b99d",
       "name": "Enviar e-mail",
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
@@ -172,7 +172,7 @@
           "name": "Gmail (empresa)"
         }
       },
-      "webhookId": "c1f4ed6d-271b-4564-b5a3-155a793ab49d",
+      "webhookId": "69b9b5da-2af5-4c00-bf24-92e848cd4370",
       "onError": "continueErrorOutput"
     },
     {
@@ -188,7 +188,7 @@
           "timeout": 20000
         }
       },
-      "id": "e6ff4aa0-f3eb-48c0-b1cc-347670f123da",
+      "id": "592bd9c2-64fb-401f-b327-64fc796da85e",
       "name": "Enviar WhatsApp",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -212,7 +212,7 @@
         "jsCode": "// Guarda o id da mensagem da Meta para cruzar com avisos de falha de entrega.\nconst original = $('Montar mensagens').item.json;\nconst r = $json;\nreturn {\n  json: {\n    wamid: (r.messages && r.messages[0] && r.messages[0].id) || '',\n    uid: original.uid,\n    tipo: original.tipo,\n    publico: original.publico,\n    destino: original.destino,\n    modelo: original.modelo,\n    aluno: original.aluno,\n    profissional: original.profissional,\n    aula: original.data + ' ' + original.hora,\n    enviado_em: DateTime.now().toISO(),\n  },\n};\n",
         "mode": "runOnceForEachItem"
       },
-      "id": "deae57db-629c-44a6-9393-2b04a8ef118e",
+      "id": "cb91f467-05e4-42af-942f-9a78306cbb7f",
       "name": "Registrar envio",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -338,7 +338,7 @@
           "handlingExtraData": "ignoreIt"
         }
       },
-      "id": "4d25df6e-5d14-43e5-88e7-2e44f62ecc1b",
+      "id": "86e42989-e1f2-434c-abbd-9d0326b76b03",
       "name": "Salvar envio na planilha",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
@@ -358,7 +358,7 @@
         "jsCode": "// Roda para cada envio que falhou (e-mail ou WhatsApp) e monta o aviso ao suporte.\n// Erros comuns da Meta: 132001 modelo não existe ou não aprovado,\n// 131026 número sem WhatsApp, 131047 janela de 24 h, 190 token vencido.\nconst original = $('Montar mensagens').item.json;\nconst e = $json.error;\nlet detalhe = typeof e === 'string' ? e : (e && (e.message || e.description)) || JSON.stringify($json);\ntry {\n  const m = String(detalhe).match(/\\{[\\s\\S]*\\}/);\n  if (m) {\n    const meta = JSON.parse(m[0]).error;\n    if (meta) detalhe = `Meta ${meta.code}: ${meta.message}${meta.error_data && meta.error_data.details ? ' (' + meta.error_data.details + ')' : ''}`;\n  }\n} catch (x) {}\n\nreturn {\n  json: {\n    destino: original.suporte_email,\n    assunto: `Falha no envio por ${original.canal}: ${original.aluno} (${original.tipo})`,\n    corpo: `Não foi possível enviar uma mensagem.\\n\\nCanal: ${original.canal}\\nPara: ${original.publico} (${original.destino})\\nTipo: ${original.tipo}\\nModelo: ${original.modelo || '-'}\\nAluno: ${original.aluno}\\nProfissional: ${original.profissional}\\nAula: ${original.data} ${original.hora}\\n\\nErro: ${detalhe}`,\n  },\n};\n",
         "mode": "runOnceForEachItem"
       },
-      "id": "a7fef990-d047-444f-83db-681a323899d2",
+      "id": "468b9336-1271-4f0f-9fd5-74c87c04a80a",
       "name": "Montar alerta de falha",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -378,7 +378,7 @@
           "senderName": "Minha Empresa"
         }
       },
-      "id": "2fb21a76-ec5b-4e29-850e-922d028933cd",
+      "id": "db34b145-50a2-4fd5-b381-52cf0e5befc0",
       "name": "Avisar suporte",
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
@@ -392,7 +392,7 @@
           "name": "Gmail (empresa)"
         }
       },
-      "webhookId": "c3dd6155-524c-4de8-99df-c713cd8c04bd"
+      "webhookId": "1510d31f-ebd0-409c-8d4c-6fc14524ebc6"
     }
   ],
   "connections": {
@@ -513,7 +513,7 @@
     "errorWorkflow": "COLE_AQUI_ID_DO_FLUXO_99_ERROS"
   },
   "active": false,
-  "versionId": "18dc1e0d-389e-4627-a6ec-4692cd7abcbc",
+  "versionId": "433b54be-ecc9-4881-a307-7026e5e6ffae",
   "pinData": {},
   "meta": {
     "templateCredsSetupCompleted": false
