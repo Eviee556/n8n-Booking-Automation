@@ -1,0 +1,522 @@
+{
+  "name": "Agenda | 02 Enviar avisos (e-mail e WhatsApp)",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "f5f80cce-430b-4a1a-b48f-7c622d97f9c5",
+      "name": "Recebe dados",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "COLE_AQUI_ID_DA_PLANILHA"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "profissionais"
+        },
+        "options": {}
+      },
+      "id": "f06229ca-1721-4592-a36b-6e63742108ed",
+      "name": "Ler profissionais",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        220,
+        300
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "COLE_AQUI",
+          "name": "Google Sheets (empresa)"
+        }
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// ============================================================\n// CONFIGURAÇÃO E TEXTOS. É aqui que se mexe no dia a dia.\n// ============================================================\nconst CONFIG = {\n  suporte_nome: 'Suporte',\n  suporte_email: 'COLE_AQUI_EMAIL_DO_SUPORTE',\n  suporte_whatsapp: 'COLE_AQUI_WHATSAPP_DO_SUPORTE', // só números, com 55 e DDD\n  idioma_modelos: 'pt_BR',\n  prefixo_modelos: 'agenda_', // nome do modelo na Meta = prefixo + publico + _ + tipo\n};\n\n// Textos de e-mail. Variáveis: {aluno} {profissional} {data} {hora} {link}\n// {telefone} {data_anterior} {hora_anterior}\n// RASCUNHO: substituir pelos textos enviados pela cliente.\nconst TEXTOS = {\n  aluno_nova_reserva: {\n    assunto: 'Sua videoaula com {profissional} está confirmada',\n    corpo: 'Olá, {aluno}!\\n\\nSua videoaula com {profissional} está marcada para {data} às {hora} (horário de Brasília).\\n\\nLink da aula: {link}\\n\\nAté lá!\\nMinha Empresa',\n  },\n  aluno_reagendamento: {\n    assunto: 'Sua videoaula foi reagendada',\n    corpo: 'Olá, {aluno}!\\n\\nSua videoaula com {profissional} mudou de horário. Nova data: {data} às {hora} (horário de Brasília).\\n\\nLink da aula: {link}\\n\\nMinha Empresa',\n  },\n  aluno_cancelamento: {\n    assunto: 'Sua videoaula foi cancelada',\n    corpo: 'Olá, {aluno}.\\n\\nSua videoaula com {profissional} de {data} às {hora} foi cancelada.\\n\\nSe quiser, é só marcar outro horário pelo mesmo link de agendamento.\\n\\nMinha Empresa',\n  },\n  aluno_lembrete_24h: {\n    assunto: 'Amanhã tem videoaula com {profissional}',\n    corpo: 'Olá, {aluno}!\\n\\nLembrete: sua videoaula com {profissional} é amanhã, {data} às {hora}.\\n\\nLink da aula: {link}\\n\\nMinha Empresa',\n  },\n  aluno_lembrete_1h: {\n    assunto: 'Sua videoaula começa em 1 hora',\n    corpo: 'Olá, {aluno}!\\n\\nSua videoaula com {profissional} começa às {hora}.\\n\\nLink da aula: {link}\\n\\nMinha Empresa',\n  },\n  profissional_nova_reserva: {\n    assunto: 'Nova aula: {aluno} em {data} às {hora}',\n    corpo: 'Olá, {profissional}!\\n\\n{aluno} marcou uma videoaula com você em {data} às {hora}.\\n\\nLink da aula: {link}',\n  },\n  profissional_reagendamento: {\n    assunto: 'Aula reagendada: {aluno}, agora em {data} às {hora}',\n    corpo: 'Olá, {profissional}!\\n\\n{aluno} reagendou a aula de {data_anterior} às {hora_anterior} para {data} às {hora}.\\n\\nLink da aula: {link}',\n  },\n  profissional_cancelamento: {\n    assunto: 'Aula cancelada: {aluno} em {data} às {hora}',\n    corpo: 'Olá, {profissional}.\\n\\n{aluno} cancelou a aula de {data} às {hora}. O horário já está livre na sua agenda.',\n  },\n  suporte_nova_reserva: {\n    assunto: 'Nova reserva: {aluno} com {profissional}, {data} {hora}',\n    corpo: 'Nova reserva\\n\\nAluno: {aluno}\\nTelefone: {telefone}\\nProfissional: {profissional}\\nData: {data}\\nHora: {hora}\\nLink: {link}',\n  },\n  suporte_reagendamento: {\n    assunto: 'Reagendamento: {aluno} com {profissional}, agora {data} {hora}',\n    corpo: 'Reagendamento\\n\\nAluno: {aluno}\\nTelefone: {telefone}\\nProfissional: {profissional}\\nAntes: {data_anterior} {hora_anterior}\\nAgora: {data} {hora}\\nLink: {link}',\n  },\n  suporte_cancelamento: {\n    assunto: 'Cancelamento: {aluno} com {profissional}, {data} {hora}',\n    corpo: 'Cancelamento\\n\\nAluno: {aluno}\\nTelefone: {telefone}\\nProfissional: {profissional}\\nData: {data}\\nHora: {hora}',\n  },\n};\n\n// Ordem das variáveis em cada modelo de WhatsApp ({{1}}, {{2}}, ...).\n// Tem que bater com a ordem usada ao cadastrar o modelo na Meta.\n// Vale a lista do modelo (ex.: aluno_cancelamento); se não houver, a do público.\nconst VARIAVEIS_WHATS = {\n  aluno: ['aluno', 'profissional', 'data', 'hora', 'link'],\n  profissional: ['profissional', 'aluno', 'data', 'hora', 'link'],\n  suporte: ['aluno', 'profissional', 'data', 'hora', 'telefone'],\n  aluno_cancelamento: ['aluno', 'profissional', 'data', 'hora'],\n  profissional_cancelamento: ['profissional', 'aluno', 'data', 'hora'],\n};\n\n// Quem recebe o quê.\nconst PUBLICOS_POR_TIPO = {\n  nova_reserva: ['aluno', 'profissional', 'suporte'],\n  reagendamento: ['aluno', 'profissional', 'suporte'],\n  cancelamento: ['aluno', 'profissional', 'suporte'],\n  lembrete_24h: ['aluno'],\n  lembrete_1h: ['aluno'],\n};\n// ============================================================\n\nfunction preencher(texto, v) {\n  return texto.replace(/\\{(\\w+)\\}/g, (m, k) => (v[k] !== undefined && v[k] !== '' ? String(v[k]) : '-'));\n}\n\n// A Meta recusa variável com quebra de linha, tab ou mais de 4 espaços seguidos.\nfunction limparParaWhats(t) {\n  return String(t === undefined || t === '' ? '-' : t).replace(/[\\n\\r\\t]+/g, ' ').replace(/ {4,}/g, '   ').trim();\n}\n\nconst profissionais = {};\nfor (const it of $('Ler profissionais').all()) {\n  const p = it.json;\n  if (p.email) profissionais[String(p.email).trim().toLowerCase()] = p;\n}\n\nconst saida = [];\nfor (const it of $('Recebe dados').all()) {\n  const a = it.json;\n  const prof = profissionais[String(a.prof_email || '').trim().toLowerCase()] || {};\n  const v = {\n    aluno: a.aluno_nome,\n    profissional: prof.nome || a.prof_nome,\n    data: a.data,\n    hora: a.hora,\n    link: a.link_meet,\n    telefone: a.aluno_telefone ? '+' + a.aluno_telefone : '',\n    data_anterior: a.data_anterior,\n    hora_anterior: a.hora_anterior,\n  };\n  const destinos = {\n    aluno: { email: a.aluno_email, whatsapp: a.aluno_telefone },\n    profissional: { email: prof.email || a.prof_email, whatsapp: String(prof.whatsapp || '').replace(/\\D/g, '') },\n    suporte: { email: CONFIG.suporte_email, whatsapp: CONFIG.suporte_whatsapp },\n  };\n\n  for (const publico of PUBLICOS_POR_TIPO[a.tipo] || []) {\n    const chave = publico + '_' + a.tipo;\n    const texto = TEXTOS[chave];\n    const base = { uid: a.uid, tipo: a.tipo, publico, aluno: v.aluno, profissional: v.profissional, data: v.data, hora: v.hora, suporte_email: CONFIG.suporte_email };\n\n    if (!texto) {\n      saida.push({ json: { ...base, canal: 'alerta', destino: CONFIG.suporte_email, assunto: 'Falta texto de e-mail: ' + chave, corpo: 'Não existe texto cadastrado para ' + chave + ' no nó \"Montar mensagens\".' } });\n    } else if (!destinos[publico].email) {\n      saida.push({ json: { ...base, canal: 'alerta', destino: CONFIG.suporte_email, assunto: 'Sem e-mail para ' + publico + ': ' + v.aluno, corpo: 'Não foi possível enviar o e-mail \"' + chave + '\" porque não há e-mail cadastrado para ' + publico + '.\\nAula: ' + v.data + ' ' + v.hora + ' com ' + v.profissional + '.' } });\n    } else {\n      saida.push({ json: { ...base, canal: 'email', destino: destinos[publico].email, assunto: preencher(texto.assunto, v), corpo: preencher(texto.corpo, v) } });\n    }\n\n    const numero = destinos[publico].whatsapp;\n    if (!numero || numero.length < 10 || numero.length > 15) {\n      saida.push({ json: { ...base, canal: 'alerta', destino: CONFIG.suporte_email, assunto: 'WhatsApp inválido para ' + publico + ': ' + v.aluno, corpo: 'O WhatsApp de ' + publico + ' não foi enviado porque o número \"' + (numero || 'vazio') + '\" está faltando ou é inválido.\\nAula: ' + v.data + ' ' + v.hora + ' com ' + v.profissional + '.\\nTelefone do aluno: ' + (v.telefone || '-') } });\n      continue;\n    }\n    const modelo = CONFIG.prefixo_modelos + chave;\n    saida.push({\n      json: {\n        ...base,\n        canal: 'whatsapp',\n        destino: numero,\n        modelo,\n        payload: {\n          messaging_product: 'whatsapp',\n          to: numero,\n          type: 'template',\n          template: {\n            name: modelo,\n            language: { code: CONFIG.idioma_modelos },\n            components: [{ type: 'body', parameters: (VARIAVEIS_WHATS[chave] || VARIAVEIS_WHATS[publico]).map(k => ({ type: 'text', text: limparParaWhats(v[k]) })) }],\n          },\n        },\n      },\n    });\n  }\n}\nreturn saida;\n"
+      },
+      "id": "8a9c1746-8753-4b75-aaa6-1ea1a8ed3abf",
+      "name": "Montar mensagens",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "5f9747e9-5bf1-40c6-978d-1dce6583b508",
+                    "leftValue": "={{ $json.canal }}",
+                    "rightValue": "email",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "email"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "929aae99-c41e-4c4e-9d00-f3588979b923",
+                    "leftValue": "={{ $json.canal }}",
+                    "rightValue": "whatsapp",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "whatsapp"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "112c7ce1-07f0-421a-8fc1-e923af3849b4",
+                    "leftValue": "={{ $json.canal }}",
+                    "rightValue": "alerta",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "alerta"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "21065d20-ea29-4212-940b-9bcc3854c214",
+      "name": "Canal",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.destino }}",
+        "subject": "={{ $json.assunto }}",
+        "emailType": "text",
+        "message": "={{ $json.corpo }}",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "Minha Empresa"
+        }
+      },
+      "id": "a31c0036-1d09-4a80-8f7e-16942cfef0f4",
+      "name": "Enviar e-mail",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        900,
+        100
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "COLE_AQUI",
+          "name": "Gmail (empresa)"
+        }
+      },
+      "webhookId": "58a7a874-6813-457a-a06c-7ec6ddc8a600",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v25.0/COLE_AQUI_PHONE_NUMBER_ID/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.payload) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "89f37381-0c71-4ea7-ab1c-d4da38966c02",
+      "name": "Enviar WhatsApp",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        900,
+        320
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "COLE_AQUI",
+          "name": "Meta WhatsApp (token)"
+        }
+      },
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "jsCode": "// Guarda o id da mensagem da Meta para cruzar com avisos de falha de entrega.\nconst original = $('Montar mensagens').item.json;\nconst r = $json;\nreturn {\n  json: {\n    wamid: (r.messages && r.messages[0] && r.messages[0].id) || '',\n    uid: original.uid,\n    tipo: original.tipo,\n    publico: original.publico,\n    destino: original.destino,\n    modelo: original.modelo,\n    aluno: original.aluno,\n    profissional: original.profissional,\n    aula: original.data + ' ' + original.hora,\n    enviado_em: DateTime.now().toISO(),\n  },\n};\n",
+        "mode": "runOnceForEachItem"
+      },
+      "id": "5cc2a9de-0366-4adc-a62d-55ce83d9919e",
+      "name": "Registrar envio",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "COLE_AQUI_ID_DA_PLANILHA"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "envios_whatsapp"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "wamid",
+              "displayName": "wamid",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "uid",
+              "displayName": "uid",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "tipo",
+              "displayName": "tipo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "publico",
+              "displayName": "publico",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "destino",
+              "displayName": "destino",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "modelo",
+              "displayName": "modelo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "aluno",
+              "displayName": "aluno",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "profissional",
+              "displayName": "profissional",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "aula",
+              "displayName": "aula",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "enviado_em",
+              "displayName": "enviado_em",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "cellFormat": "RAW",
+          "handlingExtraData": "ignoreIt"
+        }
+      },
+      "id": "ac547d4b-777b-4056-9dcd-29e86a171d00",
+      "name": "Salvar envio na planilha",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1340,
+        240
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "COLE_AQUI",
+          "name": "Google Sheets (empresa)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Roda para cada envio que falhou (e-mail ou WhatsApp) e monta o aviso ao suporte.\n// Erros comuns da Meta: 132001 modelo não existe ou não aprovado,\n// 131026 número sem WhatsApp, 131047 janela de 24 h, 190 token vencido.\nconst original = $('Montar mensagens').item.json;\nconst e = $json.error;\nlet detalhe = typeof e === 'string' ? e : (e && (e.message || e.description)) || JSON.stringify($json);\ntry {\n  const m = String(detalhe).match(/\\{[\\s\\S]*\\}/);\n  if (m) {\n    const meta = JSON.parse(m[0]).error;\n    if (meta) detalhe = `Meta ${meta.code}: ${meta.message}${meta.error_data && meta.error_data.details ? ' (' + meta.error_data.details + ')' : ''}`;\n  }\n} catch (x) {}\n\nreturn {\n  json: {\n    destino: original.suporte_email,\n    assunto: `Falha no envio por ${original.canal}: ${original.aluno} (${original.tipo})`,\n    corpo: `Não foi possível enviar uma mensagem.\\n\\nCanal: ${original.canal}\\nPara: ${original.publico} (${original.destino})\\nTipo: ${original.tipo}\\nModelo: ${original.modelo || '-'}\\nAluno: ${original.aluno}\\nProfissional: ${original.profissional}\\nAula: ${original.data} ${original.hora}\\n\\nErro: ${detalhe}`,\n  },\n};\n",
+        "mode": "runOnceForEachItem"
+      },
+      "id": "2642ab58-bec6-4166-9110-813349fa2d80",
+      "name": "Montar alerta de falha",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.destino }}",
+        "subject": "={{ $json.assunto }}",
+        "emailType": "text",
+        "message": "={{ $json.corpo }}",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "Minha Empresa"
+        }
+      },
+      "id": "2594d5ed-064f-4a86-8bb9-7a0ee958d0db",
+      "name": "Avisar suporte",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1340,
+        560
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "COLE_AQUI",
+          "name": "Gmail (empresa)"
+        }
+      },
+      "webhookId": "b20472d6-160b-4131-bf5c-6bbafd509837"
+    }
+  ],
+  "connections": {
+    "Recebe dados": {
+      "main": [
+        [
+          {
+            "node": "Ler profissionais",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler profissionais": {
+      "main": [
+        [
+          {
+            "node": "Montar mensagens",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar mensagens": {
+      "main": [
+        [
+          {
+            "node": "Canal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Canal": {
+      "main": [
+        [
+          {
+            "node": "Enviar e-mail",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Enviar WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Avisar suporte",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar e-mail": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Montar alerta de falha",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar WhatsApp": {
+      "main": [
+        [
+          {
+            "node": "Registrar envio",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Montar alerta de falha",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar envio": {
+      "main": [
+        [
+          {
+            "node": "Salvar envio na planilha",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar alerta de falha": {
+      "main": [
+        [
+          {
+            "node": "Avisar suporte",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo",
+    "errorWorkflow": "COLE_AQUI_ID_DO_FLUXO_99_ERROS"
+  },
+  "active": false,
+  "versionId": "dd0911d0-47a5-47df-b1db-574fd017d764",
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

@@ -1,0 +1,15 @@
+{
+  "name": "n8n-booking-automation",
+  "version": "1.0.0",
+  "description": "Booking automation with Cal.com, n8n, Google Calendar and the WhatsApp Cloud API",
+  "private": true,
+  "scripts": {
+    "build": "python3 scripts/build_workflows.py",
+    "test": "node tests/code-nodes.test.js"
+  },
+  "author": "Charlize Pauli",
+  "license": "MIT",
+  "devDependencies": {
+    "luxon": "^3.5.0"
+  }
+}

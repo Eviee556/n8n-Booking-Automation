@@ -1,0 +1,232 @@
+{
+  "name": "Agenda | 04 Status do WhatsApp (falhas de entrega)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "meta-whatsapp-COLE_AQUI_UM_CODIGO_SECRETO",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "8af58d0a-87c8-4b94-ac25-159fd37a4904",
+      "name": "Verificação da Meta (GET)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        100
+      ],
+      "webhookId": "ffbd83ff-97b8-46c1-afda-91f8f87a2b8b"
+    },
+    {
+      "parameters": {
+        "jsCode": "// A Meta chama este endereço (GET) uma vez, ao configurar o webhook.\n// O token tem que ser igual ao digitado no painel do app na Meta.\nconst TOKEN = 'COLE_AQUI_TOKEN_DE_VERIFICACAO_META';\nconst q = $json.query || {};\nconst ok = q['hub.mode'] === 'subscribe' && q['hub.verify_token'] === TOKEN;\nreturn [{ json: { codigo: ok ? 200 : 403, resposta: ok ? String(q['hub.challenge'] || '') : 'token invalido' } }];\n"
+      },
+      "id": "3c78486a-3eed-4cc4-8886-4cbc259a7856",
+      "name": "Conferir token",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.resposta }}",
+        "options": {
+          "responseCode": "={{ $json.codigo }}"
+        }
+      },
+      "id": "304ca784-85a3-48ab-99df-d6ede5145910",
+      "name": "Responder à Meta",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        440,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "meta-whatsapp-COLE_AQUI_UM_CODIGO_SECRETO",
+        "options": {}
+      },
+      "id": "f28c9e06-355d-4738-a856-ee2a6067d85c",
+      "name": "Status das mensagens (POST)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        400
+      ],
+      "webhookId": "f1a6de64-3a9c-4be2-97bb-5680de4d9b65"
+    },
+    {
+      "parameters": {
+        "jsCode": "// A Meta avisa o status de cada mensagem (enviada, entregue, lida, falhou).\n// Aqui só interessam as falhas. Ex.: número sem WhatsApp (131026).\nconst falhas = [];\nfor (const it of $input.all()) {\n  const corpo = it.json.body || it.json;\n  for (const entry of corpo.entry || []) {\n    for (const ch of entry.changes || []) {\n      for (const s of (ch.value && ch.value.statuses) || []) {\n        if (s.status !== 'failed') continue;\n        const e = (s.errors || [])[0] || {};\n        falhas.push({ json: { wamid: s.id, destino: s.recipient_id, erro: `${e.code || ''} ${e.title || ''} ${(e.error_data && e.error_data.details) || ''}`.trim() } });\n      }\n    }\n  }\n}\nreturn falhas;\n"
+      },
+      "id": "380af7f4-6e06-4536-8a87-78da7ef15cdf",
+      "name": "Falhas de entrega",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "COLE_AQUI_ID_DA_PLANILHA"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "envios_whatsapp"
+        },
+        "options": {}
+      },
+      "id": "02b94aec-d554-40a4-99f0-0d6b06dd7968",
+      "name": "Ler envios",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        440,
+        400
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "COLE_AQUI",
+          "name": "Google Sheets (empresa)"
+        }
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const SUPORTE = 'COLE_AQUI_EMAIL_DO_SUPORTE';\nconst envios = {};\nfor (const it of $('Ler envios').all()) if (it.json.wamid) envios[it.json.wamid] = it.json;\nreturn $('Falhas de entrega').all().map(it => {\n  const f = it.json;\n  const e = envios[f.wamid] || {};\n  return {\n    json: {\n      destino: SUPORTE,\n      assunto: `WhatsApp não entregue: ${e.aluno || f.destino}`,\n      corpo: `A Meta avisou que uma mensagem não foi entregue.\\n\\nNúmero: +${f.destino}\\nPara: ${e.publico || '-'}\\nTipo: ${e.tipo || '-'}\\nModelo: ${e.modelo || '-'}\\nAluno: ${e.aluno || '-'}\\nProfissional: ${e.profissional || '-'}\\nAula: ${e.aula || '-'}\\n\\nErro: ${f.erro}`,\n    },\n  };\n});\n"
+      },
+      "id": "50e99e63-ca7b-441d-992d-92666015d5d3",
+      "name": "Montar alerta",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.destino }}",
+        "subject": "={{ $json.assunto }}",
+        "emailType": "text",
+        "message": "={{ $json.corpo }}",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "Minha Empresa"
+        }
+      },
+      "id": "6cff00de-d3bb-487c-af21-a51d5b593ed9",
+      "name": "Avisar suporte",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        880,
+        400
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "COLE_AQUI",
+          "name": "Gmail (empresa)"
+        }
+      },
+      "webhookId": "f716c699-049e-495a-86a6-678b73bbfd22"
+    }
+  ],
+  "connections": {
+    "Verificação da Meta (GET)": {
+      "main": [
+        [
+          {
+            "node": "Conferir token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Conferir token": {
+      "main": [
+        [
+          {
+            "node": "Responder à Meta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Status das mensagens (POST)": {
+      "main": [
+        [
+          {
+            "node": "Falhas de entrega",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Falhas de entrega": {
+      "main": [
+        [
+          {
+            "node": "Ler envios",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler envios": {
+      "main": [
+        [
+          {
+            "node": "Montar alerta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar alerta": {
+      "main": [
+        [
+          {
+            "node": "Avisar suporte",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo",
+    "errorWorkflow": "COLE_AQUI_ID_DO_FLUXO_99_ERROS"
+  },
+  "active": false,
+  "versionId": "3741d4d2-d94c-4cf8-8f6d-6be8224cd2c5",
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

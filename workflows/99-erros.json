@@ -1,0 +1,91 @@
+{
+  "name": "Agenda | 99 Erros (avisa o suporte)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "bfb09846-0ffe-4726-aa89-7de9647ed2df",
+      "name": "Quando um fluxo falhar",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const SUPORTE = 'COLE_AQUI_EMAIL_DO_SUPORTE';\nconst x = $json.execution || {};\nconst w = $json.workflow || {};\nconst e = x.error || {};\nreturn [{\n  json: {\n    destino: SUPORTE,\n    assunto: `Erro no fluxo \"${w.name || '?'}\"`,\n    corpo: `Um fluxo do n8n parou com erro.\\n\\nFluxo: ${w.name || '-'}\\nEtapa: ${x.lastNodeExecuted || '-'}\\nErro: ${e.message || '-'}\\n\\nVer execução: ${x.url || '-'}`,\n  },\n}];\n"
+      },
+      "id": "60cf4ca6-1345-4bf8-a720-1d9c45e2098a",
+      "name": "Montar aviso",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.destino }}",
+        "subject": "={{ $json.assunto }}",
+        "emailType": "text",
+        "message": "={{ $json.corpo }}",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "Minha Empresa"
+        }
+      },
+      "id": "508bdf03-fcf7-48db-879f-996463245d98",
+      "name": "Avisar suporte",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        440,
+        300
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "COLE_AQUI",
+          "name": "Gmail (empresa)"
+        }
+      },
+      "webhookId": "bb378c5f-a7e5-44c4-9b92-541f62858fff"
+    }
+  ],
+  "connections": {
+    "Quando um fluxo falhar": {
+      "main": [
+        [
+          {
+            "node": "Montar aviso",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar aviso": {
+      "main": [
+        [
+          {
+            "node": "Avisar suporte",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo"
+  },
+  "active": false,
+  "versionId": "29f4e1bf-259f-4a65-8313-568effc354d1",
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

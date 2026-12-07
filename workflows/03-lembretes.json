@@ -1,0 +1,260 @@
+{
+  "name": "Agenda | 03 Lembretes 24 h e 1 h",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 5
+            }
+          ]
+        }
+      },
+      "id": "0e7be292-7a3a-4b83-b1b2-6228fcde83e4",
+      "name": "A cada 5 minutos",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "COLE_AQUI_ID_DA_PLANILHA"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "agendamentos"
+        },
+        "options": {},
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "status",
+              "lookupValue": "ativa"
+            }
+          ]
+        }
+      },
+      "id": "287f01c6-d49f-4e0d-807e-b89710a568b9",
+      "name": "Ler aulas",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        220,
+        300
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "COLE_AQUI",
+          "name": "Google Sheets (empresa)"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Roda a cada 5 minutos. Escolhe as aulas ativas que entraram na janela\n// de 24 h ou de 1 h e ainda não receberam aquele lembrete.\n// Reagendou: a linha antiga vira \"reagendada\" e a nova tem o horário novo.\n// Cancelou: a linha vira \"cancelada\". Nos dois casos nada sai para a antiga.\nconst agora = DateTime.now();\nconst saida = [];\nfor (const it of $input.all()) {\n  const a = it.json;\n  if (a.status !== 'ativa' || !a.inicio_iso) continue;\n  const minutos = DateTime.fromISO(String(a.inicio_iso)).diff(agora, 'minutes').minutes;\n  if (minutos <= 0) continue;\n  let tipo = '';\n  if (minutos <= 60 && a.lembrete_1h === 'nao') tipo = 'lembrete_1h';\n  else if (minutos <= 24 * 60 && minutos > 60 && a.lembrete_24h === 'nao') tipo = 'lembrete_24h';\n  if (!tipo) continue;\n  saida.push({ json: { ...a, tipo } });\n}\nreturn saida;\n"
+      },
+      "id": "cbb044b1-1092-444c-a0c7-3832a6e0c420",
+      "name": "Selecionar lembretes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "COLE_AQUI_ID_DO_FLUXO_02_ENVIAR_AVISOS"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "9d7f5b2f-1c7f-45e5-b14a-8d129daa1746",
+      "name": "Enviar lembretes",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Marca na planilha que o lembrete já saiu, para não repetir.\n// Se o lembrete de 24 h nem chegou a sair e já está na janela de 1 h,\n// marca os dois.\nreturn $('Selecionar lembretes').all().map(it => {\n  const a = it.json;\n  const linha = { uid: a.uid, atualizado_em: DateTime.now().toISO() };\n  if (a.tipo === 'lembrete_24h') linha.lembrete_24h = 'sim';\n  if (a.tipo === 'lembrete_1h') {\n    linha.lembrete_1h = 'sim';\n    if (a.lembrete_24h === 'nao') linha.lembrete_24h = 'pulado';\n  }\n  return { json: linha };\n});\n"
+      },
+      "id": "c374b8af-1e6e-4e03-bf47-f075d79fd08a",
+      "name": "Marcar lembrete enviado",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "COLE_AQUI_ID_DA_PLANILHA"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "agendamentos"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "uid"
+          ],
+          "schema": [
+            {
+              "id": "uid",
+              "displayName": "uid",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "lembrete_24h",
+              "displayName": "lembrete_24h",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "lembrete_1h",
+              "displayName": "lembrete_1h",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "atualizado_em",
+              "displayName": "atualizado_em",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "cellFormat": "RAW",
+          "handlingExtraData": "ignoreIt"
+        }
+      },
+      "id": "5fc3f635-7565-4142-a09e-596fea4d981c",
+      "name": "Atualizar planilha",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1100,
+        300
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "COLE_AQUI",
+          "name": "Google Sheets (empresa)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "A cada 5 minutos": {
+      "main": [
+        [
+          {
+            "node": "Ler aulas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler aulas": {
+      "main": [
+        [
+          {
+            "node": "Selecionar lembretes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Selecionar lembretes": {
+      "main": [
+        [
+          {
+            "node": "Enviar lembretes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar lembretes": {
+      "main": [
+        [
+          {
+            "node": "Marcar lembrete enviado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Marcar lembrete enviado": {
+      "main": [
+        [
+          {
+            "node": "Atualizar planilha",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo",
+    "errorWorkflow": "COLE_AQUI_ID_DO_FLUXO_99_ERROS"
+  },
+  "active": false,
+  "versionId": "decb11c4-c57d-4ef9-8cb8-1498cc2bc9ac",
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

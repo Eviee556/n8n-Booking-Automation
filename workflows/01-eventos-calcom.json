@@ -1,0 +1,938 @@
+{
+  "name": "Agenda | 01 Eventos do Cal.com",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "calcom-COLE_AQUI_UM_CODIGO_SECRETO_LONGO",
+        "options": {}
+      },
+      "id": "8340cc44-a136-4071-b539-6ef6fc26daa9",
+      "name": "Aviso do Cal.com",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "6a57c89c-9186-47c9-a235-ed0aa4739776"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Converte o aviso do Cal.com num formato único usado em todos os fluxos.\n// Se o identificador do campo de telefone no Cal.com for outro, troque aqui.\nconst CAMPO_TELEFONE = 'telefone';\nconst FUSO = 'America/Sao_Paulo';\n\nconst TIPOS = {\n  BOOKING_CREATED: 'criada',\n  BOOKING_RESCHEDULED: 'reagendada',\n  BOOKING_CANCELLED: 'cancelada',\n};\n\nfunction valor(respostas, chave) {\n  const v = respostas[chave];\n  if (v && typeof v === 'object' && 'value' in v) return v.value;\n  return v;\n}\n\nfunction nomeTexto(n) {\n  if (!n) return '';\n  if (typeof n === 'string') return n.trim();\n  return [n.firstName, n.lastName].filter(Boolean).join(' ').trim();\n}\n\nfunction telefoneWhats(t) {\n  const bruto = String(t || '').trim();\n  let d = bruto.replace(/\\D/g, '');\n  // Sem \"+\" e com 10 ou 11 dígitos: número brasileiro sem o 55.\n  if (!bruto.startsWith('+') && (d.length === 10 || d.length === 11)) d = '55' + d;\n  return d;\n}\n\nconst saida = [];\nfor (const item of $input.all()) {\n  const corpo = item.json.body || item.json;\n  const p = corpo.payload || {};\n  const resp = p.responses || {};\n  const conv = (p.attendees || [])[0] || {};\n  const inicio = DateTime.fromISO(p.startTime, { zone: 'utc' }).setZone(FUSO);\n  const fim = DateTime.fromISO(p.endTime, { zone: 'utc' }).setZone(FUSO);\n  const loc = typeof p.location === 'string' && p.location.startsWith('http') ? p.location : '';\n\n  saida.push({\n    json: {\n      evento: TIPOS[corpo.triggerEvent] || 'ignorar',\n      uid: p.uid || '',\n      uid_anterior: p.rescheduleUid || p.fromReschedule || '',\n      aluno_nome: nomeTexto(valor(resp, 'name')) || conv.name || '',\n      aluno_email: valor(resp, 'email') || conv.email || '',\n      aluno_telefone: telefoneWhats(valor(resp, CAMPO_TELEFONE) || valor(resp, 'attendeePhoneNumber') || conv.phoneNumber),\n      prof_nome: (p.organizer && p.organizer.name) || '',\n      prof_email: (p.organizer && p.organizer.email) || '',\n      inicio_iso: inicio.isValid ? inicio.toISO() : '',\n      fim_iso: fim.isValid ? fim.toISO() : '',\n      data: inicio.isValid ? inicio.toFormat('dd/MM/yyyy') : '',\n      hora: inicio.isValid ? inicio.toFormat('HH:mm') : '',\n      link_meet: (p.metadata && p.metadata.videoCallUrl) || (p.videoCallData && p.videoCallData.url) || loc,\n      motivo_cancelamento: p.cancellationReason || '',\n    },\n  });\n}\nreturn saida;\n"
+      },
+      "id": "a19d6641-a2fc-4cba-be0f-af04af7a903e",
+      "name": "Normalizar dados",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "438a36c0-aa0d-4dbd-a698-90df8b2b29bf",
+                    "leftValue": "={{ $json.evento }}",
+                    "rightValue": "criada",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "criada"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "5ba5d313-0cf5-4a5e-8a25-b35f5cc6c753",
+                    "leftValue": "={{ $json.evento }}",
+                    "rightValue": "reagendada",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "reagendada"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "8f4b765a-9dae-418e-8c73-da90d98b2760",
+                    "leftValue": "={{ $json.evento }}",
+                    "rightValue": "cancelada",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "cancelada"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "9e796192-586e-4619-8f13-6a705264f6fd",
+      "name": "Tipo de evento",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "COLE_AQUI_ID_DA_PLANILHA"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "agendamentos"
+        },
+        "options": {},
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "uid",
+              "lookupValue": "={{ $json.uid_anterior }}"
+            }
+          ]
+        }
+      },
+      "id": "63535361-2bae-4e4e-823e-9ce68c2a78ac",
+      "name": "Buscar aula anterior",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        680,
+        300
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "COLE_AQUI",
+          "name": "Google Sheets (empresa)"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Aula antiga (antes do reagendamento): marca como reagendada.\nconst b = $('Normalizar dados').first().json;\nconst antiga = $input.first().json || {};\nreturn [{\n  json: {\n    uid: b.uid_anterior || antiga.uid || 'sem_uid_anterior',\n    status: 'reagendada',\n    atualizado_em: DateTime.now().toISO(),\n    evento_empresa_id: antiga.evento_empresa_id || '',\n    data: antiga.data || '',\n    hora: antiga.hora || '',\n  },\n}];\n"
+      },
+      "id": "008ac505-469c-4a05-a7b8-1bbb1b6c38e2",
+      "name": "Preparar aula anterior",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        900,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "COLE_AQUI_ID_DA_PLANILHA"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "agendamentos"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "uid"
+          ],
+          "schema": [
+            {
+              "id": "uid",
+              "displayName": "uid",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "atualizado_em",
+              "displayName": "atualizado_em",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "cellFormat": "RAW",
+          "handlingExtraData": "ignoreIt"
+        }
+      },
+      "id": "22d9d301-223e-4de1-b1cc-789894935c5b",
+      "name": "Marcar anterior como reagendada",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1120,
+        300
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "COLE_AQUI",
+          "name": "Google Sheets (empresa)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "calendar": {
+          "__rl": true,
+          "mode": "id",
+          "value": "COLE_AQUI_ID_DA_AGENDA_DA_EMPRESA"
+        },
+        "eventId": "={{ $('Preparar aula anterior').first().json.evento_empresa_id || 'sem-evento' }}",
+        "options": {}
+      },
+      "id": "bb5f5ef1-8fdd-4f45-a2e0-3df2cd60db34",
+      "name": "Apagar evento anterior da agenda da empresa",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        1340,
+        300
+      ],
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "COLE_AQUI",
+          "name": "Google Agenda (empresa)"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "mode": "id",
+          "value": "COLE_AQUI_ID_DA_AGENDA_DA_EMPRESA"
+        },
+        "start": "={{ $('Normalizar dados').first().json.inicio_iso }}",
+        "end": "={{ $('Normalizar dados').first().json.fim_iso }}",
+        "useDefaultReminders": false,
+        "additionalFields": {
+          "summary": "=Videoaula: {{ $('Normalizar dados').first().json.aluno_nome }} com {{ $('Normalizar dados').first().json.prof_nome }}",
+          "description": "=Aluno: {{ $('Normalizar dados').first().json.aluno_nome }}\nE-mail: {{ $('Normalizar dados').first().json.aluno_email }}\nTelefone: +{{ $('Normalizar dados').first().json.aluno_telefone }}\nProfissional: {{ $('Normalizar dados').first().json.prof_nome }}\n\nGoogle Meet: {{ $('Normalizar dados').first().json.link_meet }}\n\nCriado automaticamente pelo n8n (reserva {{ $('Normalizar dados').first().json.uid }}).",
+          "location": "={{ $('Normalizar dados').first().json.link_meet }}"
+        }
+      },
+      "id": "009b9430-3358-43c7-b9fb-4cd87c61ba26",
+      "name": "Criar evento na agenda da empresa",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        1560,
+        100
+      ],
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "COLE_AQUI",
+          "name": "Google Agenda (empresa)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Junta os dados da aula com o id do evento criado na agenda da empresa\n// e decide se cada lembrete ainda faz sentido (aula marcada em cima da hora).\nconst b = $('Normalizar dados').first().json;\nconst agora = DateTime.now();\nconst inicio = DateTime.fromISO(b.inicio_iso);\nconst minutos = inicio.diff(agora, 'minutes').minutes;\n\nreturn [{\n  json: {\n    uid: b.uid,\n    status: 'ativa',\n    aluno_nome: b.aluno_nome,\n    aluno_email: b.aluno_email,\n    aluno_telefone: b.aluno_telefone,\n    prof_nome: b.prof_nome,\n    prof_email: b.prof_email,\n    inicio_iso: b.inicio_iso,\n    fim_iso: b.fim_iso,\n    data: b.data,\n    hora: b.hora,\n    link_meet: b.link_meet,\n    evento_empresa_id: $json.id || '',\n    lembrete_24h: minutos <= 24 * 60 + 5 ? 'nao_se_aplica' : 'nao',\n    lembrete_1h: minutos <= 60 + 5 ? 'nao_se_aplica' : 'nao',\n    uid_anterior: b.uid_anterior,\n    atualizado_em: agora.toISO(),\n  },\n}];\n"
+      },
+      "id": "5d7a025e-5ae3-4b04-8c5c-c9ca2cae1720",
+      "name": "Montar linha da planilha",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1780,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "COLE_AQUI_ID_DA_PLANILHA"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "agendamentos"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "uid"
+          ],
+          "schema": [
+            {
+              "id": "uid",
+              "displayName": "uid",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "aluno_nome",
+              "displayName": "aluno_nome",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "aluno_email",
+              "displayName": "aluno_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "aluno_telefone",
+              "displayName": "aluno_telefone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "prof_nome",
+              "displayName": "prof_nome",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "prof_email",
+              "displayName": "prof_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "inicio_iso",
+              "displayName": "inicio_iso",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "fim_iso",
+              "displayName": "fim_iso",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "data",
+              "displayName": "data",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "hora",
+              "displayName": "hora",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "link_meet",
+              "displayName": "link_meet",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "evento_empresa_id",
+              "displayName": "evento_empresa_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "lembrete_24h",
+              "displayName": "lembrete_24h",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "lembrete_1h",
+              "displayName": "lembrete_1h",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "uid_anterior",
+              "displayName": "uid_anterior",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "atualizado_em",
+              "displayName": "atualizado_em",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "cellFormat": "RAW",
+          "handlingExtraData": "ignoreIt"
+        }
+      },
+      "id": "45872fca-3c47-441a-b74e-057fef015504",
+      "name": "Salvar aula na planilha",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2000,
+        100
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "COLE_AQUI",
+          "name": "Google Sheets (empresa)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Dados que seguem para o fluxo \"Enviar avisos\".\nconst b = $('Normalizar dados').first().json;\nconst linha = $('Montar linha da planilha').first().json;\nlet anterior = { data: '', hora: '' };\nif (b.evento === 'reagendada') {\n  try { anterior = $('Preparar aula anterior').first().json; } catch (e) {}\n}\nreturn [{\n  json: {\n    ...linha,\n    tipo: b.evento === 'reagendada' ? 'reagendamento' : 'nova_reserva',\n    data_anterior: anterior.data || '',\n    hora_anterior: anterior.hora || '',\n  },\n}];\n"
+      },
+      "id": "13aabc8a-7f67-4ce1-b05e-8e1d211b549a",
+      "name": "Dados para os avisos",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2220,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "COLE_AQUI_ID_DO_FLUXO_02_ENVIAR_AVISOS"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "7d577061-89a4-4fc1-b1b5-dd0e1f3df591",
+      "name": "Enviar avisos (nova ou reagendada)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.1,
+      "position": [
+        2440,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "COLE_AQUI_ID_DA_PLANILHA"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "agendamentos"
+        },
+        "options": {},
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "uid",
+              "lookupValue": "={{ $json.uid }}"
+            }
+          ]
+        }
+      },
+      "id": "181c063b-b5fe-415e-90ee-e31372dbc368",
+      "name": "Buscar aula cancelada",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        680,
+        520
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "COLE_AQUI",
+          "name": "Google Sheets (empresa)"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Marca a aula como cancelada. Os lembretes deixam de sair porque o fluxo\n// de lembretes só olha aulas com status \"ativa\".\nconst b = $('Normalizar dados').first().json;\nconst antiga = $input.first().json || {};\nreturn [{\n  json: {\n    uid: b.uid,\n    status: 'cancelada',\n    atualizado_em: DateTime.now().toISO(),\n    evento_empresa_id: antiga.evento_empresa_id || '',\n  },\n}];\n"
+      },
+      "id": "22d97959-1332-4a97-8ab1-62a8aad830c1",
+      "name": "Preparar cancelamento",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        900,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "COLE_AQUI_ID_DA_PLANILHA"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "agendamentos"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "uid"
+          ],
+          "schema": [
+            {
+              "id": "uid",
+              "displayName": "uid",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "atualizado_em",
+              "displayName": "atualizado_em",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "cellFormat": "RAW",
+          "handlingExtraData": "ignoreIt"
+        }
+      },
+      "id": "e3b76909-ed03-4735-b91a-4b020c47dd22",
+      "name": "Marcar como cancelada",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1120,
+        520
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "COLE_AQUI",
+          "name": "Google Sheets (empresa)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "calendar": {
+          "__rl": true,
+          "mode": "id",
+          "value": "COLE_AQUI_ID_DA_AGENDA_DA_EMPRESA"
+        },
+        "eventId": "={{ $('Preparar cancelamento').first().json.evento_empresa_id || 'sem-evento' }}",
+        "options": {}
+      },
+      "id": "d33fdce4-e37e-4a0a-94f4-a34cc07a6182",
+      "name": "Apagar evento da agenda da empresa",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        1340,
+        520
+      ],
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "COLE_AQUI",
+          "name": "Google Agenda (empresa)"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const b = $('Normalizar dados').first().json;\nreturn [{ json: { ...b, tipo: 'cancelamento' } }];\n"
+      },
+      "id": "e62fb751-1269-4772-8ad8-8d156fbaeb04",
+      "name": "Dados do cancelamento",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1560,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "COLE_AQUI_ID_DO_FLUXO_02_ENVIAR_AVISOS"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "3cf10ae0-5017-4c6f-892f-a575aca2668d",
+      "name": "Enviar avisos (cancelamento)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.1,
+      "position": [
+        1780,
+        520
+      ]
+    }
+  ],
+  "connections": {
+    "Aviso do Cal.com": {
+      "main": [
+        [
+          {
+            "node": "Normalizar dados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizar dados": {
+      "main": [
+        [
+          {
+            "node": "Tipo de evento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tipo de evento": {
+      "main": [
+        [
+          {
+            "node": "Criar evento na agenda da empresa",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Buscar aula anterior",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Buscar aula cancelada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar aula anterior": {
+      "main": [
+        [
+          {
+            "node": "Preparar aula anterior",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar aula anterior": {
+      "main": [
+        [
+          {
+            "node": "Marcar anterior como reagendada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Marcar anterior como reagendada": {
+      "main": [
+        [
+          {
+            "node": "Apagar evento anterior da agenda da empresa",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apagar evento anterior da agenda da empresa": {
+      "main": [
+        [
+          {
+            "node": "Criar evento na agenda da empresa",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Criar evento na agenda da empresa": {
+      "main": [
+        [
+          {
+            "node": "Montar linha da planilha",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar linha da planilha": {
+      "main": [
+        [
+          {
+            "node": "Salvar aula na planilha",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Salvar aula na planilha": {
+      "main": [
+        [
+          {
+            "node": "Dados para os avisos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dados para os avisos": {
+      "main": [
+        [
+          {
+            "node": "Enviar avisos (nova ou reagendada)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar aula cancelada": {
+      "main": [
+        [
+          {
+            "node": "Preparar cancelamento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar cancelamento": {
+      "main": [
+        [
+          {
+            "node": "Marcar como cancelada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Marcar como cancelada": {
+      "main": [
+        [
+          {
+            "node": "Apagar evento da agenda da empresa",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apagar evento da agenda da empresa": {
+      "main": [
+        [
+          {
+            "node": "Dados do cancelamento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dados do cancelamento": {
+      "main": [
+        [
+          {
+            "node": "Enviar avisos (cancelamento)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo",
+    "errorWorkflow": "COLE_AQUI_ID_DO_FLUXO_99_ERROS"
+  },
+  "active": false,
+  "versionId": "1a4963af-fada-4490-aeed-373438a09827",
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}
