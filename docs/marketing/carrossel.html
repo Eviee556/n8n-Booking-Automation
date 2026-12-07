@@ -59,13 +59,13 @@ function draw(c, s, i) {
   ctx.fillStyle = '#14b8a6'; ctx.fillRect(PAD, 120, 96, 10);
   const main = dark ? '#f8fafc' : '#0f172a', soft = dark ? '#cbd5e1' : '#334155';
   const fam = 'system-ui, "Segoe UI", Arial, sans-serif';
-  const tSize = s.capa ? 92 : 72;
+  const tSize = s.capa ? 104 : 88;
   ctx.font = `700 ${tSize}px ${fam}`; ctx.fillStyle = main; ctx.textBaseline = 'top';
-  let y = s.capa ? 420 : 220;
+  let y = s.capa ? 420 : 300;
   for (const l of wrap(ctx, s.t, W - 2 * PAD)) { ctx.fillText(l, PAD, y); y += tSize * 1.2; }
   if (s.x) {
-    y += 48; ctx.font = `400 48px ${fam}`; ctx.fillStyle = soft;
-    for (const l of wrap(ctx, s.x, W - 2 * PAD)) { ctx.fillText(l, PAD, y); y += 48 * 1.45; }
+    y += 48; ctx.font = `400 58px ${fam}`; ctx.fillStyle = soft;
+    for (const l of wrap(ctx, s.x, W - 2 * PAD)) { ctx.fillText(l, PAD, y); y += 58 * 1.45; }
   }
   ctx.font = `400 32px ${fam}`; ctx.fillStyle = dark ? '#94a3b8' : '#64748b';
   ctx.fillText('Charlize Pauli', PAD, H - 120);
